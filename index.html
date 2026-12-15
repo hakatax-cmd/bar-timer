@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bar Timer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#172337;font:15px "Yu Gothic UI","Hiragino Sans",sans-serif}
+main{width:min(940px,94%);margin:auto;padding:32px 0 50px}
+header,.row,button,.flex,.controls,.screen{display:flex;align-items:center;gap:12px}
+header{margin-bottom:28px}
+strong{font:bold 25px Arial;letter-spacing:-1px}
+.logo{display:flex;gap:3px;align-items:end}
+.logo i{width:6px;border-radius:2px}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid #dce2eb;background:white;border-radius:12px;padding:0 16px;justify-content:center;height:44px;cursor:pointer;font-weight:600;gap:8px}
+button:hover{background:#edf3ff}
+button{white-space:nowrap}
+#share{padding:0 11px}
+button:disabled{opacity:.45;cursor:default}
+svg{width:20px;height:20px;flex:none}
+.push{margin-left:auto}
+.square{width:44px;padding:0}
+section,dialog{background:white;border:1px solid #e0e6ee;border-radius:24px;box-shadow:0 6px 22px #20365708;padding:32px}
+.hero{text-align:center}
+#step{display:inline-block;font:bold 13px Arial;color:#245ddd;background:#edf4ff;border-radius:20px;padding:7px 14px;letter-spacing:1px}
+h1{font-size:clamp(23px,3vw,32px);margin:10px 0 24px;overflow-wrap:anywhere}
+.screen{align-items:stretch;gap:10px}
+.meter,#clock{background:#101a2a;border-radius:13px;height:clamp(68px,12vw,124px);padding:10px;box-shadow:inset 0 2px 5px #0005}
+.meter{display:flex;flex:1;gap:clamp(2px,.4vw,5px)}
+.meter i{flex:1;border-radius:3px;background:var(--color)}
+.meter i.off{background:#263347}
+#clock{width:31%;padding:15px}
+.scale{width:calc(69% - 10px);display:flex;justify-content:space-between;font:600 13px Arial;color:#65748a;padding-top:10px}
+.scale span:before{content:"";display:block;margin:0 auto 6px;width:1px;height:7px;background:#aeb8c7}
+.controls{justify-content:center;margin-top:27px;flex-wrap:wrap}
+.primary{color:white;background:#245fed;border-color:transparent}
+.primary:hover{background:#194dc9}
+#go{min-width:224px;height:54px;font-size:18px;border-radius:15px;box-shadow:0 5px 12px #245fed24}
+#hint{margin:18px 0 0;color:#49617f;overflow-wrap:anywhere}
+h2{font-size:19px;margin:0}
+.heading{margin:30px 4px 14px}
+small,#total{color:#64748b;font-size:14px}
+#list{padding:6px 20px;border-radius:19px}
+.row{width:100%;height:auto;min-height:63px;border:0;border-radius:0;padding:12px 4px;text-align:left;gap:16px}
+.row+.row{border-top:1px solid #e7ebf2}
+.row:disabled{opacity:1;background:white}
+.number{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#eff2f7;color:#607087;flex:none}
+.current .number{background:#245fed;color:white}
+.current{color:#2259d9}
+.name{flex:1;overflow-wrap:anywhere}
+.row svg{color:#73839b;width:17px}
+#add{color:#215ada;border:0;background:transparent;height:34px;padding:0 4px}
+dialog{width:min(410px,94%);color:inherit;padding:25px}
+dialog::backdrop{background:#101c365c;backdrop-filter:blur(3px)}
+label{display:block;font-weight:600;margin:18px 0 7px}
+input,select{border:1px solid #ced7e4;border-radius:9px;width:100%;min-width:0;height:44px;padding:0 10px;background:white}
+input[type=range]{padding:0;accent-color:#245fed}
+.actions{margin-top:24px;gap:7px}
+#remove{color:#bb3743;border:0;padding:0 5px}
+[hidden]{display:none!important}
+body.focus main{width:96%;max-width:1450px}
+.focus .heading,.focus #list{display:none}
+.focus .hero{margin-top:10vh}
+.focus .meter,.focus #clock{height:clamp(75px,15vw,210px)}
+@media(max-width:620px){
+main{padding-top:18px}header{gap:7px;margin-bottom:18px}strong{font-size:21px}
+section{padding:22px 12px;border-radius:18px}
+.meter,#clock{padding:5px;border-radius:7px;height:clamp(53px,15vw,90px)}
+.meter i{border-radius:1px}.screen{gap:5px}.scale{font-size:10px;width:calc(69% - 5px)}
+.controls{gap:7px;margin-top:22px}#go{min-width:135px;font-size:16px;height:48px}
+button{padding:0 10px;font-size:14px}.heading,.row{gap:9px}#list{padding:3px 10px}
+h2{font-size:17px}#total,#add{font-size:13px}#soundLabel{display:none}
+}
+</style>
+<main>
+<header><div class="logo"></div><strong>Bar Timer</strong>
+<button id="share" class="push">共有</button>
+<button id="sound" aria-label="アラーム設定"></button>
+<button id="full" class="square" aria-label="全画面表示"></button></header>
+<section class="hero">
+<div id="step"></div><h1 aria-live="polite"></h1>
+<div class="screen"><div class="meter" aria-hidden="true"></div><canvas id="clock" role="timer" width="560" height="200"></canvas></div>
+<div class="scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+<div class="controls"><button id="reset" class="square" aria-label="最初に戻す" title="最初に戻す"></button><button id="go" class="primary"></button><button id="skip"></button></div>
+<p id="hint" hidden></p>
+</section>
+<div class="flex heading"><h2>イベント</h2><span id="total"></span><button class="push" id="add">＋ 追加</button></div>
+<section id="list"></section>
+</main>
+<dialog id="edit"><form id="editor">
+<h2 id="editTitle"></h2>
+<label for="name">イベント名</label><input id="name" maxlength="40" required>
+<label for="minutes">持ち時間</label>
+<div class="flex"><input id="minutes" type="number" min="0" max="999" required>分<input aria-label="秒" id="seconds" type="number" min="0" max="59" required>秒</div>
+<label for="tone">アラーム音</label><div class="flex"><select id="tone"></select><button type="button" id="listen">試聴</button></div>
+<div class="flex actions"><button type="button" id="remove">削除</button><button type="button" class="push" id="cancel">キャンセル</button><button class="primary">保存</button></div>
+</form></dialog>
+<dialog id="settings"><h2>アラーム設定</h2>
+<label for="defaultTone">共通の音（5秒間）</label><div class="flex"><select id="defaultTone"></select><button id="preview">試聴</button></div>
+<label for="volume">音量　<output id="level"></output></label><input id="volume" type="range" min="0" max="100">
+<div class="flex actions"><button id="mute">消音</button><button id="close" class="primary push">完了</button></div></dialog>
+<dialog id="transfer">
+<h2>別の端末で使う</h2>
+<p id="instruction"></p>
+<input id="code" readonly aria-label="共有用の設定">
+<button id="copy" style="margin-top:10px">コピー</button>
+<label for="incoming">ほかの端末の設定を読み込む</label>
+<input id="incoming" placeholder="リンクまたはコードを貼り付け">
+<p id="notice" role="status"></p>
+<div class="flex actions"><button id="back">閉じる</button><button class="primary push" id="load">設定を反映</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const paths = {
+  play:'M6 4L19 12 6 20Z', pause:'M8 5V19 M16 5V19',
+  next:'M4 5L15 12 4 19Z M19 5V19',
+  reset:'M3 10a9 9 0 1 1 2 8 M3 4v6h6',
+  sound:'M3 9h4l5-4v14l-5-4H3Z M16 8q4 4 0 8 M19 5q7 7 0 14',
+  muted:'M3 9h4l5-4v14l-5-4H3Z M16 9l6 6m0-6-6 6',
+  full:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
+  exit:'M9 3v6H3 M15 3v6h6 M15 21v-6h6 M9 21v-6H3',
+  edit:'M4 16L17 3l4 4L8 20l-5 1Z M14 6l4 4'
+};
+function icon(key){
+  const fill = ['play','next'].includes(key) ? 'currentColor' : 'none';
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[key]+'"/></svg>';
+}
+const colors=['#f1870b','#91db08','#00ac62','#1264fa'];
+colors.forEach((color,i)=>{
+  const mark=document.createElement('i');
+  mark.style.cssText='background:'+color+';height:'+(13+5*i)+'px';
+  $('.logo').append(mark);
+});
+const bars=Array.from({length:20},(_,i)=>{
+  const bar=document.createElement('i');
+  bar.style.setProperty('--color',colors[Math.floor(i/5)]);
+  $('.meter').append(bar);
+  return bar;
+});
+const tones=['電子音','チャイム','学校のチャイム','ベル','ゲーム風','無音'];
+$('#tone').add(new Option('共通の音','-1'));
+tones.forEach((name,i)=>{
+  for(const menu of ['#defaultTone','#tone']) $(menu).add(new Option(name,i));
+});
+let config={tone:0,volume:45,events:[
+  {name:'机を片づける',time:180,tone:-1},
+  {name:'メールを返す',time:300,tone:-1},
+  {name:'資料を読む',time:600,tone:-1},
+  {name:'休憩',time:120,tone:-1}
+]};
+try{config=JSON.parse(localStorage.getItem('barTimer.v1')) || config}catch{}
+const events=config.events;
+function save(){
+  try{localStorage.setItem('barTimer.v1',JSON.stringify(config))}catch{}
+}
+let audio, output, sample;
+function unlock(){
+  if(!window.AudioContext)return;
+  audio ??= new AudioContext();
+  if(audio.state==='suspended') audio.resume();
+}
+function quiet(){
+  output?.disconnect();
+  output=null;
+}
+function stopPreview(){
+  sample?.disconnect();
+  sample=null;
+}
+function ring(tone,delay=0,preview=false){
+  stopPreview();
+  if(!preview)quiet();
+  if(tone===-1) tone=config.tone;
+  if(!audio || tone===5 || !config.volume)return;
+  const channel=audio.createGain();
+  if(preview)sample=channel;
+  else output=channel;
+  channel.gain.value=config.volume/500;
+  channel.connect(audio.destination);
+  const start=audio.currentTime+delay;
+  const notes=[[1320,1320,1320,1320,0,0],[784,659],[659,523,587,392,392,587,659,523],[1060,1430],[523,659,784,1047,0]];
+  const beat=[1/6,1.25,.625,.1,.25][tone];
+  const sequence=notes[tone];
+  for(let i=0;i*beat<5;i++){
+    const finalNote=(i+1)*beat>=5;
+    const frequency=finalNote?sequence.findLast(Boolean):sequence[i%sequence.length];
+    if(!frequency)continue;
+    const at=start+i*beat;
+    const end=finalNote?start+5:Math.min(start+5,at+beat*(tone===0 ? .65 : 1.3));
+    const oscillator=audio.createOscillator();
+    const gain=audio.createGain();
+    oscillator.type=tone===4?'triangle':'sine';
+    oscillator.frequency.value=frequency;
+    oscillator.connect(gain).connect(channel);
+    gain.gain.setValueAtTime(0,at);
+    gain.gain.linearRampToValueAtTime(.8,at+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,end);
+    oscillator.start(at);
+    oscillator.stop(end);
+  }
+}
+const pad=n=>String(n).padStart(2,'0');
+const duration=s=>(s>=60?Math.floor(s/60)+'分':'')+(s%60?s%60+'秒':'');
+const clock=$('#clock');
+const ctx=clock.getContext('2d');
+const segments=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+function drawClock(seconds){
+  const value=pad(Math.floor(seconds/60))+':'+pad(seconds%60);
+  clock.setAttribute('aria-label',value);
+  document.title=value+' ｜ Bar Timer';
+  ctx.clearRect(0,0,560,200);
+  ctx.save();
+  ctx.scale(560/(124*(value.length-1)+64),1);
+  ctx.translate(10,0);
+  for(const digit of value){
+    if(digit===':'){
+      ctx.fillStyle='#e2f8ff';
+      for(const y of [60,122])ctx.fillRect(12,y,18,18);
+      ctx.translate(64,0);
+      continue;
+    }
+    for(const [key,x,y,angle] of [['a',52,13,0],['b',96,56,1],['c',96,144,1],['d',52,187,0],['e',8,144,1],['f',8,56,1],['g',52,100,0]]){
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle*Math.PI/2);
+      ctx.fillStyle=segments[digit].includes(key)?'#e2f8ff':'#1c293b';
+      ctx.fill(new Path2D('M-41 0L-32 -9H32L41 0L32 9H-32Z'));
+      ctx.restore();
+    }
+    ctx.translate(124,0);
+  }
+  ctx.restore();
+}
+let index=0, state='ready', left=events[0].time*1000, deadline=0;
+function display(){
+  drawClock(Math.ceil(left/1000));
+  const lit=Math.ceil(left/(events[index].time*1000)*20);
+  bars.forEach((bar,i)=>bar.classList.toggle('off',i>=lit));
+}
+function render(){
+  const ready=state==='ready', finished=state==='done', waiting=state==='waiting';
+  const last=index===events.length-1;
+  $('#step').textContent=(state==='paused'?'一時停止中　':'EVENT ')+(index+1)+' / '+events.length;
+  $('h1').textContent=finished?'すべて完了！':events[index].name+(waiting?'　完了！':'');
+  $('#hint').hidden=!waiting;
+  $('#hint').textContent=waiting?'次は「'+events[index+1].name+'」 '+duration(events[index+1].time):'';
+  const labels={ready:'スタート',running:'一時停止',paused:'再開',waiting:'次へ',done:'もう一度'};
+  $('#go').innerHTML=icon(state==='running'?'pause':'play')+labels[state];
+  $('#reset').hidden=ready;
+  $('#skip').hidden=ready||waiting||finished;
+  $('#skip').textContent=last?'完了':'完了して次へ';
+  $('#total').textContent='合計 '+duration(events.reduce((sum,event)=>sum+event.time,0));
+  $('#add').hidden=!ready||events.length===4;
+  $('#share').hidden=!ready;
+  $('#list').replaceChildren();
+  events.forEach((event,i)=>{
+    const row=document.createElement('button');
+    const complete=i<index || (i===index && (waiting||finished));
+    row.className='row'+(i===index&&!complete?' current':'');
+    row.disabled=!ready;
+    row.innerHTML='<span class="number">'+(complete?'✓':i+1)+'</span><span class="name"></span><span>'+duration(event.time)+'</span>'+(ready?icon('edit'):'');
+    row.querySelector('.name').textContent=event.name;
+    row.onclick=()=>edit(i);
+    $('#list').append(row);
+  });
+  display();
+}
+function reset(){
+  quiet();
+  state='ready';
+  index=0;
+  left=events[0].time*1000;
+  render();
+}
+function run(){
+  state='running';
+  deadline=Date.now()+left;
+  ring(events[index].tone,left/1000);
+  render();
+}
+function next(){
+  quiet();
+  if(index===events.length-1){
+    state='done';
+    left=0;
+    render();
+    return;
+  }
+  index++;
+  left=events[index].time*1000;
+  run();
+}
+function tick(){
+  if(state!=='running')return;
+  const previous=Math.ceil(left/1000);
+  left=Math.max(0,deadline-Date.now());
+  if(!left){
+    stopPreview();
+    state=index===events.length-1?'done':'waiting';
+    render();
+  }else if(previous!==Math.ceil(left/1000))display();
+}
+setInterval(tick,100);
+document.addEventListener('visibilitychange',tick);
+$('#go').onclick=()=>{
+  unlock();
+  if(state==='running'){
+    tick();
+    if(!left)return;
+    quiet();
+    state='paused';
+    render();
+  }else if(state==='waiting')next();
+  else{
+    if(state==='done')reset();
+    run();
+  }
+};
+$('#skip').onclick=next;
+$('#reset').innerHTML=icon('reset');
+$('#reset').onclick=reset;
+let editing;
+function edit(i){
+  editing=i;
+  const event=events[i]||{name:'',time:300,tone:-1};
+  $('#editTitle').textContent=events[i]?'イベントを編集':'イベントを追加';
+  $('#name').value=event.name;
+  $('#minutes').value=Math.floor(event.time/60);
+  $('#seconds').value=event.time%60;
+  $('#tone').value=event.tone;
+  $('#remove').hidden=!events[i]||events.length===1;
+  $('#seconds').setCustomValidity('');
+  $('#name').setCustomValidity('');
+  $('#edit').showModal();
+}
+$('#add').onclick=()=>edit(events.length);
+$('#cancel').onclick=()=>$('#edit').close();
+$('#edit').onclose=stopPreview;
+$('#remove').onclick=()=>{
+  events.splice(editing,1);
+  save();
+  $('#edit').close();
+  reset();
+};
+$('#editor').oninput=()=>{
+  $('#seconds').setCustomValidity('');
+  $('#name').setCustomValidity('');
+};
+$('#editor').onsubmit=e=>{
+  e.preventDefault();
+  const time=Number($('#minutes').value)*60+Number($('#seconds').value);
+  const name=$('#name').value.trim();
+  if(!name)$('#name').setCustomValidity('イベント名を入力してください');
+  if(!time)$('#seconds').setCustomValidity('1秒以上に設定してください');
+  if(!$('#editor').reportValidity())return;
+  events[editing]={name,time,tone:Number($('#tone').value)};
+  save();
+  $('#edit').close();
+  reset();
+};
+function soundUI(){
+  $('#sound').innerHTML=icon(config.volume&&config.tone!==5?'sound':'muted')+'<span id="soundLabel">'+(config.volume?tones[config.tone]:'消音中')+'</span>';
+  $('#volume').value=config.volume;
+  $('#level').value=config.volume+'%';
+  $('#defaultTone').value=config.tone;
+  $('#mute').textContent=config.volume?'消音':'消音解除';
+}
+$('#sound').onclick=()=>{
+  unlock();
+  $('#settings').showModal();
+};
+function updateSound(){
+  stopPreview();
+  config.volume=Number($('#volume').value);
+  config.tone=Number($('#defaultTone').value);
+  save();
+  soundUI();
+  if(state==='running')ring(events[index].tone,Math.max(0,(deadline-Date.now())/1000));
+  else quiet();
+}
+$('#volume').oninput=updateSound;
+$('#defaultTone').onchange=updateSound;
+$('#mute').onclick=()=>{
+  $('#volume').value=config.volume?0:45;
+  updateSound();
+};
+$('#preview').onclick=()=>{unlock();ring(config.tone,0,true)};
+$('#listen').onclick=()=>{unlock();ring(Number($('#tone').value),0,true)};
+$('#close').onclick=()=>$('#settings').close();
+$('#settings').onclose=stopPreview;
+function focusMode(on){
+  document.body.classList.toggle('focus',on);
+  $('#full').innerHTML=icon(on?'exit':'full');
+  $('#full').setAttribute('aria-label',on?'全画面を終了':'全画面表示');
+}
+$('#full').onclick=async()=>{
+  if(document.fullscreenElement)return document.exitFullscreen();
+  if(document.body.classList.contains('focus'))return focusMode(false);
+  try{await document.documentElement.requestFullscreen()}catch{focusMode(true)}
+};
+document.onfullscreenchange=()=>focusMode(Boolean(document.fullscreenElement));
+focusMode(false);
+soundUI();
+render();
+function readPlan(){
+  const raw=$('#incoming').value.trim().split('#plan=').pop();
+  try{
+    const plan=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0))));
+    const within=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
+    if(!within(plan.tone,0,5)||!within(plan.volume,0,100)||
+       !Array.isArray(plan.events)||!within(plan.events.length,1,4)||
+       !plan.events.every(e=>typeof e.name==='string'&&e.name.trim()&&e.name.length<=40&&
+          within(e.time,1,59999)&&within(e.tone,-1,5)))throw Error();
+    $('#notice').textContent=plan.events.map(e=>e.name+'（'+duration(e.time)+'）').join(' → ');
+    return plan;
+  }catch{
+    $('#notice').textContent=raw?'設定を読み込めません。コード全体を貼り付けてください。':'';
+  }
+}
+$('#incoming').oninput=readPlan;
+function transfer(incoming=''){
+  const encoded=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(config))));
+  const online=location.protocol==='https:';
+  $('#code').value=online?location.href.split('#')[0]+'#plan='+encoded:encoded;
+  $('#instruction').textContent=online?'リンクを別の端末で開くと、予定と音の設定を取り込めます。':'コードをコピーし、別の端末でこのアプリの「共有」を開いて貼り付けてください。';
+  $('#incoming').value=incoming;
+  $('#copy').textContent=online?'リンクをコピー':'コードをコピー';
+  readPlan();
+  $('#transfer').showModal();
+}
+$('#share').onclick=()=>transfer();
+$('#back').onclick=()=>$('#transfer').close();
+$('#copy').onclick=async()=>{
+  $('#code').select();
+  try{
+    await navigator.clipboard.writeText($('#code').value);
+    $('#copy').textContent='コピーしました';
+  }catch{$('#copy').textContent='選択した内容をコピーしてください'}
+};
+$('#load').onclick=()=>{
+  const plan=readPlan();
+  if(!plan)return;
+  events.splice(0,events.length,...plan.events);
+  config.volume=plan.volume;
+  config.tone=plan.tone;
+  save();
+  soundUI();
+  reset();
+  $('#transfer').close();
+};
+function openLink(){
+  if(state==='ready'&&location.hash.startsWith('#plan=')){
+    transfer(location.hash.slice(6));
+    history.replaceState(null,'',location.href.split('#')[0]);
+  }
+}
+window.addEventListener('hashchange',openLink);
+openLink();
+</script>
+</html>
